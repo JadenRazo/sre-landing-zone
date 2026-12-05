@@ -1,5 +1,7 @@
 # Screenshots checklist
 
+> **Status:** this is the capture plan, not a record of results. 12 of the 13 were captured (`screenshots/01` to `12`). `13-cost-explorer-by-tag.png` was never captured. `10-failover-drill.png` shows a drill that did not recover; the "DR healthy" line it asks for never appeared (see [04-failover-drill.md](04-failover-drill.md)). `make push-real-image` below is not a target in any Makefile in this repo.
+
 13 console captures that complete the portfolio narrative. Mirrors `sre-reference-app/screenshots/` style: numbered, descriptive filename, captured during a specific moment.
 
 **Save all to** `screenshots/NN-name.png`. Use **macOS Cmd+Shift+4** or **Win Snip & Sketch** with the cursor not visible. PNG, no annotations needed — the diagrams already explain.

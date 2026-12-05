@@ -1,6 +1,6 @@
 # Phase 3 — DR: Pilot Light to us-east-1
 
-Demonstrates the **Pilot Light** disaster-recovery pattern — one of four AWS-canonical patterns (Backup/Restore, **Pilot Light**, Warm Standby, Multi-Site Active/Active). The standby region exists with all infrastructure provisioned but tasks at 0 — failover is a single `aws ecs update-service --desired-count 2` away.
+Demonstrates the **Pilot Light** disaster-recovery pattern — one of four AWS-canonical patterns (Backup/Restore, **Pilot Light**, Warm Standby, Multi-Site Active/Active). The standby region exists with all infrastructure provisioned but tasks at 0 — failover is meant to be a single `aws ecs update-service --desired-count 2` away. The one captured drill did not recover; see [docs/04-failover-drill.md](../../docs/04-failover-drill.md).
 
 ## What this creates
 
@@ -51,10 +51,10 @@ The script:
 1. Confirms primary serves 200
 2. Scales primary to 0 (simulates regional failure)
 3. Scales DR to 2
-4. Polls DR ALB until it serves 200; reports time-to-recovery
-5. Reverses (primary back to 1, DR back to 0)
+4. Polls the DR ALB up to 20 times for a 200; reports the elapsed time if one arrives
+5. Reverses (primary back to 1, DR back to 0), then exits 1 if no 200 arrived
 
-Capture the terminal output as `screenshots/10-failover-drill.png`. Typical recovery time: 60–120 seconds (Fargate cold-start dominates).
+The captured run (`screenshots/10-failover-drill.png`) did not recover: the DR ALB returned 503, then 502, and never 200. No recovery time was measured, and the drill was not rerun before the environment was deleted. The cause was not confirmed. Before any rerun, set `container_port` to the port the image listens on (the default here is 80; the real app image uses 8080). Details in [docs/04-failover-drill.md](../../docs/04-failover-drill.md).
 
 ## Verify (post-apply, before drill)
 

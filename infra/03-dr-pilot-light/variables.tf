@@ -35,7 +35,7 @@ variable "container_image_tag" {
 }
 
 variable "container_port" {
-  description = "Port the container listens on (matches Phase 2)."
+  description = "Port the container listens on. Must match the image and Phase 2's container_port; the default 80 suits the nginx placeholder, the real sre-reference-app image uses 8080."
   type        = number
   default     = 80
 }

@@ -14,15 +14,15 @@ The 6 R's framework (Gartner / AWS Migration Strategy) classifies each component
 | ECR repository | **Replatform** | Now in workloads-dev account; cross-region replication to us-east-1 | Single-region → multi-region replication added |
 | ALB | **Replatform** | Same ALB type, now sits behind CloudFront | Edge layer added in front, ALB now an origin-only resource |
 | VPC + subnets + NAT | **Replatform** | New CIDRs, new account, single-AZ NAT discipline | Network re-architected for cost discipline + DR pattern |
-| `ERROR_RATE` env var | **Refactor** | Moved from Docker-env to AWS Secrets Manager | Demonstrates secret rotation + KMS encryption + IAM-scoped access |
+| `ERROR_RATE` env var | **Refactor** | Moved from Docker-env to AWS Secrets Manager | Demonstrates encryption at rest (AWS-managed key) + IAM-scoped access. Rotation is not configured |
 | CloudWatch dashboard | **Retain** | Same widgets, same metrics | Already correctly shaped |
 | Burn-rate alarms (1h@14.4×, 6h@6×) | **Retain** | Same SLO math, same alarm structure | The Google SRE Workbook pattern doesn't change |
-| GitHub Actions OIDC role | **Replatform** | Now federates into workloads-dev (not mgmt) | Same OIDC pattern, new trust boundary |
+| GitHub Actions OIDC role | **Replatform** | Federates into the management account and chains into member accounts via `OrganizationAccountAccessRole` | Same OIDC pattern, new trust boundary |
 | Single AWS account model | **Repurchase** (in 6 R's terms: AWS Organizations replaces the implicit "one account does everything" model) | 1 account → 5 accounts (mgmt + log-archive + audit-security + workloads-dev + workloads-prod) | Adopt the AWS Well-Architected separation pattern |
 | Per-app CloudWatch logs | **Retain** + **add audit layer** | Same per-app logs in workloads-dev; org-wide CloudTrail added in log-archive | Workload observability unchanged; audit observability added on top |
 | (No SCPs) | **New capability** (not a 6 R's pattern — a gap fill) | 4 SCPs at OU level: deny-root, deny-non-approved-regions, IMDSv2, deny-disabling-security-services | Preventive controls — Domain 1 of SAA |
 | (No central audit) | **New capability** | Org CloudTrail + GuardDuty + Security Hub + Config aggregator | Detective controls |
-| (No DR) | **New capability** | us-east-1 standby with ECR replication, DynamoDB Global Table, Route 53 health checks | Resilient Architecture — Domain 2 of SAA |
+| (No DR) | **New capability** | us-east-1 standby with ECR replication, DynamoDB Global Table, Route 53 health checks (the failover drill did not recover) | Resilient Architecture — Domain 2 of SAA |
 | (No edge) | **New capability** | CloudFront + WAF + Cognito | Performance + Security |
 | (Manual cost discipline) | **New capability** | EventBridge + Lambda auto-stop, Cost Anomaly Detection, Budgets | Cost-Optimized Architecture — Domain 4 of SAA |
 

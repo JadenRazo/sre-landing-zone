@@ -1,6 +1,6 @@
 # Phase 0 — Multi-account foundation
 
-Creates AWS Organizations, 4 member accounts, an OU layout, 4 SCPs, a Tag Policy, and (on a second apply) IAM Identity Center permission sets.
+Creates AWS Organizations, 4 member accounts, an OU layout, 4 SCPs, and (on a second apply) IAM Identity Center permission sets. The Tag Policy was deferred to Phase 6 (see the comment at the end of `main.tf`).
 
 ## What this creates
 
@@ -10,7 +10,7 @@ Creates AWS Organizations, 4 member accounts, an OU layout, 4 SCPs, a Tag Policy
 | 3 OUs: Security, Workloads, Sandbox | Logical containers for SCPs | Reversible |
 | 4 accounts: log-archive, audit-security, workloads-dev, workloads-prod | Workload separation + blast-radius isolation | **90-day cooldown** to fully close |
 | 4 SCPs | Deny root, deny non-approved regions, require IMDSv2, deny disabling security | Reversible |
-| 1 Tag Policy | Standards for Environment / Owner / CostCenter / Project | Reversible |
+| Tag Policy | **Not created here.** Deferred to Phase 6, where it is created but never attached | n/a |
 | SSM Parameter `/sre-landing-zone/account-map` | Lookup table for later phases | Reversible |
 
 ## Preflight

@@ -1,11 +1,12 @@
 # Copy to terraform.tfvars and fill in. terraform.tfvars is gitignored.
 #
-# Gmail's '+' aliasing means jadenscottrazo+aws-log-archive@gmail.com routes
-# to jadenscottrazo@gmail.com but counts as a unique address for AWS account
-# creation. No domain purchase needed.
+# Plus-addressing (supported by Gmail and others) means
+# you+aws-log-archive@example.com routes to you@example.com but counts as a
+# unique address for AWS account creation. No domain purchase needed.
+# Replace both placeholders with a mailbox you control.
 
-email_prefix = "jadenscottrazo"
-email_domain = "gmail.com"
+email_prefix = "you"
+email_domain = "example.com"
 owner_tag    = "jadenrazo"
 
 # home_region        = "us-west-2"   # default
