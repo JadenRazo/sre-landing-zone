@@ -3,7 +3,7 @@
 # Email that receives Budgets alerts and (eventually) Security Hub findings.
 # AFTER FIRST APPLY: AWS sends a confirmation email — you must click the link
 # or no alerts will reach you.
-alert_email = "jadenscottrazo@gmail.com"
+alert_email = "you@example.com"
 
 # Defaults are fine for the rest:
 # home_region                            = "us-west-2"

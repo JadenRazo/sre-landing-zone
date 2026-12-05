@@ -1,6 +1,6 @@
 # Architecture (after): multi-account landing zone
 
-The end-state — what `sre-landing-zone` looks like after Phases 0–6 are applied.
+The end-state — what `sre-landing-zone` looks like after Phases 0–6 are applied. This describes the May 2026 build. The environment has since been deleted.
 
 ![Landing Zone Overview](architecture-landing-zone.png)
 
@@ -10,7 +10,7 @@ The end-state — what `sre-landing-zone` looks like after Phases 0–6 are appl
 |---|---|
 | Org | AWS Organization `o-9itq8iim1q`, 5 accounts (mgmt + log-archive + audit-security + workloads-dev + workloads-prod), 4 SCPs at OU level |
 | Identity | IAM Identity Center in us-west-2 with 4 permission sets: AdminAccess, PowerUserAccess, ReadOnlyAccess, BillingOnly |
-| Audit | Org CloudTrail to KMS-encrypted S3 in log-archive (Object Lock + lifecycle to Glacier Deep Archive at 365d) |
+| Audit | Org CloudTrail to KMS-encrypted S3 in log-archive (versioning + lifecycle to Glacier Deep Archive at 365d; no Object Lock) |
 | Security | GuardDuty + Security Hub delegated to audit-security, AFSBP + CIS standards, AWS Config aggregator with 8 managed rules |
 | Workload (active) | workloads-dev us-west-2: VPC 10.0.0.0/16, ALB, ECS Fargate, ECR, Secrets Manager, CloudWatch dashboard + 2 burn-rate alarms |
 | DR (standby) | workloads-dev us-east-1: VPC 10.20.0.0/16, ALB warm, ECS @ 0 tasks, ECR replica, DynamoDB Global Table, Route 53 health checks |
@@ -35,13 +35,13 @@ Internet → CloudFront (with WAF inspecting every request) → ALB → ECS Farg
 
 ![DR Pilot Light](architecture-dr-pilot-light.png)
 
-Pilot Light pattern. us-west-2 is active. us-east-1 has full infrastructure provisioned (ALB, ECS task definition) but ECS service runs at `desired_count=0`. Failover = `aws ecs update-service --desired-count 2`. Route 53 health checks watch both ALBs; failover record swap is the one piece needing a real domain (we run health checks but don't currently route).
+Pilot Light pattern. us-west-2 is active. us-east-1 has full infrastructure provisioned (ALB, ECS task definition) but ECS service runs at `desired_count=0`. Intended failover = `aws ecs update-service --desired-count 2`. The one drill that was run did not recover ([04-failover-drill.md](04-failover-drill.md)). Route 53 health checks watch both ALBs; failover record swap is the one piece needing a real domain (we run health checks but don't currently route).
 
 ### Cost-control data plane
 
 ![Cost Controls](architecture-cost-controls.png)
 
-EventBridge cron @ 8 PM PST → Lambda → assumes `AutoStopExecutorRole` in workloads-dev → scales `sre-reference-app` to 0. Lambda's mgmt-side role has only `sts:AssumeRole`; the executor role has only `ecs:UpdateService` scoped to ONE service. Cost Anomaly Detection (CUSTOM monitor scoped to the project's tag) routes anomalies > $5 to the existing budget-alerts SNS topic.
+EventBridge cron @ 8 PM PST → Lambda → assumes `AutoStopExecutorRole` in workloads-dev → scales every ECS service tagged `Environment=dev` to 0. Lambda's mgmt-side role has `sts:AssumeRole` on the executor role plus basic Lambda logging; the executor role has `ecs:UpdateService` on services tagged `Environment=dev`, plus read-only list/describe. Cost Anomaly Detection (CUSTOM monitor scoped to the project's tag) routes anomalies > $5 to the existing budget-alerts SNS topic.
 
 ### Edge data plane
 

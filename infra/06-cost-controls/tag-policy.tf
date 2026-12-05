@@ -7,6 +7,9 @@
 # This is documented as a deliberate trade-off — Terraform-managed state for
 # this resource is given up in exchange for actually getting it deployed.
 #
+# NOTE: this only creates the policy. Nothing in this repo attaches it to a
+# root, OU or account, so it does not enforce anything.
+#
 # To detach/destroy: `aws organizations delete-policy --policy-id <id>` after
 # detaching from any OUs. Save the ID returned by the create call to enable that.
 

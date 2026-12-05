@@ -1,7 +1,7 @@
 # S3 bucket in the log-archive account that will receive:
 #   - Org-wide CloudTrail logs
 #   - AWS Config configuration history
-#   - VPC Flow Logs (added in Phase 2 when VPCs exist)
+#   - VPC Flow Logs (planned for Phase 2; never implemented)
 #
 # Why log-archive (not management): regulatory hygiene. Audit data should live
 # in an account that has no workload IAM principals — limits blast radius if a

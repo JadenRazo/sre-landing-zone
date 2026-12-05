@@ -9,10 +9,10 @@ Re-deploys the SRE app into the `workloads-dev` member account, behind an intern
 | VPC `10.0.0.0/16` + 2 public + 2 private subnets across 2 AZs | Network foundation |
 | Internet Gateway | Public egress for ALB, ECR pulls (via NAT) |
 | 1 NAT Gateway (single AZ) | Outbound internet for private-subnet tasks. **$32/mo — the cost killer** |
-| VPC Flow Logs to S3 (REJECTs only) | Centralized network audit in log-archive bucket |
+| VPC Flow Logs | **Not implemented.** Deferred; see the comment in `network.tf` |
 | 2 Security Groups | ALB-from-internet, task-from-ALB-only |
 | Application Load Balancer (HTTP:80) | Public entry point |
-| Target Group (IP-target, /healthcheck) | Routes ALB → tasks |
+| Target Group (IP-target, health check on `/health`) | Routes ALB → tasks |
 | ECR repo `sre-reference-app` | For your real image when ready |
 | Secrets Manager `sre-reference-app/error-rate` | Runtime config (rotatable) |
 | ECS Fargate cluster + task def + service (1 task) | The workload |
@@ -127,5 +127,5 @@ That's a separate study session — not part of the default Phase 2 path.
 
 - **CLF**: VPC, subnets, ECS, ALB, ECR, Secrets Manager, CloudWatch — all in scope
 - **SAA**: Resilient Architectures (Multi-AZ ALB), Secure (private-subnet workload, no public IPs), Cost-Optimized (NAT vs. endpoints trade-off, Fargate vs. EC2)
-- **CCSP**: Secrets management, network segmentation, encryption-in-transit (ALB)
+- **CCSP**: Secrets management, network segmentation (the ALB is HTTP only, so there is no encryption in transit at this layer)
 - **AZ-204 conceptual**: VNet → VPC, Container Apps → Fargate, Key Vault → Secrets Manager, Front Door → ALB+CloudFront
