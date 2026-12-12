@@ -32,3 +32,7 @@ build/
 
 # Cost snapshot outputs (regenerated)
 docs/cost-snapshots/*.json
+
+# Local AI-tool files
+CLAUDE.md
+.claude/
