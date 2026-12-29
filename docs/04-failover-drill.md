@@ -2,6 +2,8 @@
 
 Record of the one captured run of the Pilot Light drill against the May 2026 build. The drill did not recover: the DR region never returned a healthy response, so time-to-recovery was not measured.
 
+[![Timeline of the drill on 6 May 2026. Twenty checks of the standby load balancer return 503 three times and then 502 seventeen times, never 200](diagrams/failover-drill.png)](diagrams/failover-drill.svg)
+
 ## Summary
 
 - **What was run:** `infra/03-dr-pilot-light/failover-drill.sh` against the live build. It scaled the primary ECS service (us-west-2) to 0, scaled the DR service (us-east-1) to 2, then polled the DR load balancer 20 times, 15 seconds apart.
@@ -19,7 +21,7 @@ bash failover-drill.sh
 
 The script:
 
-1. Confirms primary serves 200 from `sre-alb-1428213202.us-west-2.elb.amazonaws.com`
+1. Confirms primary serves 200 from its load balancer
 2. Scales primary `ecs:UpdateService desired-count=0` (simulates regional failure)
 3. Scales DR `ecs:UpdateService desired-count=2` in `us-east-1`
 4. Polls the DR ALB up to 20 times for a 200 and prints the elapsed time if one arrives

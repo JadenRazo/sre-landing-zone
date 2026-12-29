@@ -57,7 +57,7 @@ aws organizations list-policies --filter TAG_POLICY --query "Policies[].[Name,Id
 cd ../02-workload-dev && make up && cd ../06-cost-controls
 
 # Confirm desiredCount=1 in workloads-dev
-aws sts assume-role --role-arn arn:aws:iam::422783588447:role/OrganizationAccountAccessRole \
+aws sts assume-role --role-arn arn:aws:iam::<workloads-dev-account-id>:role/OrganizationAccountAccessRole \
   --role-session-name verify --query Credentials > /tmp/wd.json
 AWS_ACCESS_KEY_ID=$(jq -r .AccessKeyId /tmp/wd.json) \
 AWS_SECRET_ACCESS_KEY=$(jq -r .SecretAccessKey /tmp/wd.json) \

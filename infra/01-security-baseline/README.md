@@ -60,14 +60,14 @@ terraform apply phase1.tfplan
 ```bash
 # Trail is shipping
 aws cloudtrail describe-trails --query "trailList[?Name=='sre-org-trail']"
-aws s3 ls s3://sre-log-archive-378356707832/AWSLogs/o-9itq8iim1q/ --recursive | head
+aws s3 ls s3://sre-log-archive-<log-archive-account-id>/AWSLogs/<organization-id>/ --recursive | head
 
 # GuardDuty is on org-wide
 aws guardduty list-organization-admin-accounts
 
 # Security Hub aggregating
 aws securityhub describe-hub --region us-west-2 --profile audit-security 2>&1 || \
-  aws sts assume-role --role-arn arn:aws:iam::995303881355:role/OrganizationAccountAccessRole --role-session-name sh-check  # then use creds
+  aws sts assume-role --role-arn arn:aws:iam::<audit-security-account-id>:role/OrganizationAccountAccessRole --role-session-name sh-check  # then use creds
 
 # Config aggregator
 aws configservice describe-configuration-aggregators --profile audit-security

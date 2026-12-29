@@ -1,6 +1,6 @@
 # Day-2 SRE: turning a single-account ECS app into a multi-account landing zone
 
-> **Correction (2026-12-05).** An earlier version of this post claimed a total spend of $43, S3 Object Lock on the audit bucket, an auto-stop role scoped to one service ARN, and thirteen screenshots. None of those matched the repo and they have been corrected below. The failover drill did not recover ([04-failover-drill.md](04-failover-drill.md)), total spend was never captured ([03-cost-analysis.md](03-cost-analysis.md)), and the AWS organization and accounts have since been deleted. The diagrams have not been regenerated and still show a few items that were designed but not built (listed in the README).
+> **Correction (2026-12-05).** An earlier version of this post claimed a total spend of $43, S3 Object Lock on the audit bucket, an auto-stop role scoped to one service ARN, and thirteen screenshots. None of those matched the repo and they have been corrected below. The failover drill did not recover ([04-failover-drill.md](04-failover-drill.md)), total spend was never captured ([03-cost-analysis.md](03-cost-analysis.md)), and the AWS organization and accounts have since been deleted. The first set of diagrams showed items that were designed but not built. It was replaced on 2026-12-28 by pictures drawn from the Terraform and the drill record.
 
 After the GameDay finished, [sre-reference-app](https://github.com/JadenRazo/sre-reference-app) was a snapshot. One AWS account, one VPC, one ALB, one Fargate task. The Terraform was clean — that's not a knock on the original work — but it was a *demo* of SRE practices, not a production posture. **The interesting question was always: what do you actually need to add to call this Day-2?**
 
@@ -71,7 +71,7 @@ Total run cost over the build was not captured. The single `scripts/cost-snapsho
 
 ## The deliverable
 
-GitHub: [github.com/JadenRazo/sre-landing-zone](https://github.com/JadenRazo/sre-landing-zone). Seven architecture diagrams generated from a single Python script (`diagrams/architecture.py`). Twelve console screenshots captured during apply. Eight phase directories of Terraform under `infra/`, plus a backend scaffold. Docs include this post, the 6 R's analysis, the failover drill record (the drill did not recover), the cost estimates, and an Azure equivalents table for AZ-204 conceptual prep.
+GitHub: [github.com/JadenRazo/sre-landing-zone](https://github.com/JadenRazo/sre-landing-zone). Four diagrams in `docs/diagrams/`, drawn from the Terraform and the drill record. Twelve console screenshots captured during apply. Eight phase directories of Terraform under `infra/`, plus a backend scaffold. Docs include this post, the 6 R's analysis, the failover drill record (the drill did not recover), the cost estimates, and an Azure equivalents table for AZ-204 conceptual prep.
 
 The thing I want this project to be is honest. The screenshots show the actual ALB DNS. The cost numbers are estimates; the one `aws ce get-cost-and-usage` snapshot recorded no total. The "I made this decision because" sections explain the trade-offs I considered, not just the decisions I landed on.
 

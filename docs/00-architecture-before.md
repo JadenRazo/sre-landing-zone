@@ -4,7 +4,7 @@ The starting state — what `sre-reference-app` looked like at the end of its Ga
 
 ## Topology
 
-- **Single AWS account** (`569239324174`), `us-west-2` only
+- **Single AWS account**, `us-west-2` only
 - **VPC** with public + private subnets across 2 AZs
 - **NAT Gateway** in one public subnet (cost driver)
 - **ALB** in public subnets, fronting…
@@ -34,7 +34,7 @@ The "After" column describes what the Terraform in this repo defines. Where an e
 
 | Capability | Before | After |
 |---|---|---|
-| Account isolation | None — single account does everything | 4-account Org (mgmt / log-archive / audit-security / workloads-dev/prod) |
+| Account isolation | None — single account does everything | 5-account Org (mgmt / log-archive / audit-security / workloads-dev / workloads-prod) |
 | Identity | IAM user with long-lived access keys | IAM Identity Center, federated SSO, no static keys |
 | Preventive guardrails | None | 4 SCPs (deny root, deny non-approved regions, require IMDSv2, deny disabling security) |
 | Centralized audit | App-level CloudWatch only | Org CloudTrail to KMS-encrypted, versioned S3 in log-archive (Object Lock not configured) |
