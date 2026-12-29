@@ -1,6 +1,6 @@
 # Phase 6 — Cost discipline & auto-teardown
 
-Three layers of cost protection: **anomaly detection**, **scheduled auto-stop**, and **tag enforcement** (re-attempt of Phase 0's deferred Tag Policy).
+Three layers of cost protection: **anomaly detection**, **scheduled auto-stop**, and a **Tag Policy** (re-attempt of Phase 0's deferred Tag Policy; it is created but not attached, so it enforces nothing).
 
 ## What this creates
 
@@ -8,11 +8,11 @@ Three layers of cost protection: **anomaly detection**, **scheduled auto-stop**,
 |---|---|---|
 | mgmt | `aws_ce_anomaly_monitor` (service-level) | ML-driven cost spike detection across all services |
 | mgmt | `aws_ce_anomaly_subscription` | Routes anomalies > $5 impact to existing budget-alerts SNS |
-| mgmt | Lambda `sre-auto-stop` (Python 3.12) | Cross-account scale-to-zero of the workloads-dev ECS service |
+| mgmt | Lambda `sre-auto-stop` (Python 3.12) | Cross-account scale-to-zero of every ECS service tagged `Environment=dev` in workloads-dev |
 | mgmt | IAM role `sre-auto-stop-lambda` | Lambda's exec role; only allowed to assume the executor in workloads-dev |
 | mgmt | EventBridge rule (cron 0 4 * * ? *) | Daily 8 PM PST trigger for the Lambda |
-| workloads-dev | IAM role `AutoStopExecutorRole` | What the Lambda assumes; scoped `ecs:UpdateService` on one service |
-| Org-wide | Tag Policy `tag-standards` (via CLI) | Standard tag keys: Environment, Owner, CostCenter, Project |
+| workloads-dev | IAM role `AutoStopExecutorRole` | What the Lambda assumes; `ecs:UpdateService` on any service tagged `Environment=dev`, plus read-only list/describe |
+| Org (not attached) | Tag Policy `tag-standards` (via CLI) | Standard tag keys: Environment, Owner, CostCenter, Project. Created only; never attached to a root, OU or account |
 
 ## Cost
 

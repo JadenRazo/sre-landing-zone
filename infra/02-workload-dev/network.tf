@@ -125,7 +125,7 @@ resource "aws_route_table_association" "private" {
 # Cleanest fix is to add a statement to the Phase 1 bucket policy that allows
 # delivery.logs.amazonaws.com to PutObject under a /vpc-flow-logs/ prefix for
 # every member account, then add this resource back with the right destination.
-# Documented in docs/04-failover-drill.md as "polish later". CloudTrail org
+# This was never implemented. CloudTrail org
 # trail (already running) captures management events, which is the more
 # critical audit trail for cert prep.
 

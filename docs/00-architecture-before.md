@@ -30,17 +30,19 @@ The starting state — what `sre-reference-app` looked like at the end of its Ga
 
 ## What's missing (and what Phase 2 onward adds)
 
+The "After" column describes what the Terraform in this repo defines. Where an earlier version of this table named something that was never built, the row now says so.
+
 | Capability | Before | After |
 |---|---|---|
 | Account isolation | None — single account does everything | 4-account Org (mgmt / log-archive / audit-security / workloads-dev/prod) |
 | Identity | IAM user with long-lived access keys | IAM Identity Center, federated SSO, no static keys |
 | Preventive guardrails | None | 4 SCPs (deny root, deny non-approved regions, require IMDSv2, deny disabling security) |
-| Centralized audit | App-level CloudWatch only | Org CloudTrail to KMS-encrypted S3 in log-archive, with Object Lock |
+| Centralized audit | App-level CloudWatch only | Org CloudTrail to KMS-encrypted, versioned S3 in log-archive (Object Lock not configured) |
 | Runtime threat detection | None | GuardDuty org-wide |
-| Posture management | None | Security Hub + AWS Config conformance pack |
-| Network egress | NAT Gateway ($32/mo) | VPC Interface Endpoints — no public egress |
-| Secrets | `ERROR_RATE` env var | Secrets Manager with KMS CMK + rotation |
-| Edge | ALB exposed directly | CloudFront + WAF + ACM |
-| DR | Single-region | Pilot-Light to us-east-1 with Route 53 failover |
+| Posture management | None | Security Hub + 8 AWS Config managed rules |
+| Network egress | NAT Gateway ($32/mo) | Still a single NAT Gateway. VPC Interface Endpoints are written up as an alternative, not built |
+| Secrets | `ERROR_RATE` env var | Secrets Manager (AWS-managed key, no rotation configured) |
+| Edge | ALB exposed directly | CloudFront + WAF (default CloudFront certificate; no ACM, ALB stays HTTP only) |
+| DR | Single-region | Pilot-Light standby in us-east-1 with Route 53 health checks. No failover records, and the failover drill did not recover |
 | Cost discipline | Manual destroy | Budgets + EventBridge auto-stop on dev tags |
-| Tagging | Ad-hoc | SCP-/TagPolicy-enforced standards |
+| Tagging | Ad-hoc | Provider `default_tags`. A Tag Policy is created in Phase 6 but never attached |

@@ -17,7 +17,7 @@ variable "approved_regions" {
 }
 
 variable "email_prefix" {
-  description = "Prefix for new account emails. Combined with email_domain, e.g. 'jadenscottrazo' + '+aws-log-archive@gmail.com' (Gmail + aliasing). Each account email must be unique across all of AWS, globally."
+  description = "Prefix for new account emails. Combined with email_domain, e.g. 'you' + '+aws-log-archive@example.com' (plus-addressing). Each account email must be unique across all of AWS, globally."
   type        = string
 }
 

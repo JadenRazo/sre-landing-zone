@@ -4,7 +4,9 @@
 #   2. (workloads_dev) AutoStopExecutorRole → role the Lambda assumes
 #
 # The Lambda has minimal permissions in mgmt (CloudWatch Logs + sts:AssumeRole).
-# The AutoStopExecutorRole has ecs:UpdateService scoped to a single service.
+# The AutoStopExecutorRole has ecs:UpdateService on any ECS service in the
+# account and home region that is tagged Environment=dev, plus read-only
+# list/describe calls.
 # This is the canonical "least-privilege cross-account automation" pattern that
 # shows up on SAA Domain 1 and CCSP Domain 5.
 

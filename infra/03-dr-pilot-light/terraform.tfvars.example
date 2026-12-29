@@ -4,6 +4,6 @@
 # dr_vpc_cidr           = "10.20.0.0/16"
 # ecr_repo_name         = "sre-reference-app"
 # container_image_tag   = "latest"
-# container_port        = 80
+# container_port        = 80   # set to 8080 for the real sre-reference-app image
 # task_cpu              = 256
 # task_memory           = 512

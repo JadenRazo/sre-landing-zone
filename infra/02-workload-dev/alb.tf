@@ -1,5 +1,6 @@
 # Application Load Balancer. Public, internet-facing, HTTP-only for now.
-# Phase 4 adds CloudFront in front + ACM cert + redirects HTTP→HTTPS at the edge.
+# Phase 4 adds CloudFront in front (default CloudFront certificate, no ACM cert)
+# and redirects HTTP→HTTPS at the edge. CloudFront reaches this ALB over HTTP.
 
 resource "aws_lb" "main" {
   provider           = aws.workloads_dev

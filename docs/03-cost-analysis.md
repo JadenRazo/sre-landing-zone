@@ -1,6 +1,6 @@
 # Cost analysis
 
-Running ledger of actual AWS spend on this project. Append a new section at the end of every phase. Use `scripts/cost-snapshot.sh` to generate the data.
+Cost estimates for this project, plus the one spend snapshot that was taken. Total spend for the build was not captured (see [Actuals](#actuals)). The ledger was meant to get a new section at the end of every phase from `scripts/cost-snapshot.sh`; that happened once.
 
 ## Budget
 
@@ -33,6 +33,8 @@ Running ledger of actual AWS spend on this project. Append a new section at the 
 ## Actuals
 
 _(Run `make cost-snapshot` after each phase. Auto-appended below.)_
+
+Only one snapshot was recorded, and it has no usable total. `scripts/cost-snapshot.sh` wrote `$null` for the month-to-date total, and its per-service lines show effectively $0 for 2026-05-01 to 2026-05-06. No later snapshot was taken and the planned Cost Explorer screenshot was never captured, so total spend for the build is **not recorded** in this repo. `screenshots/06-budget-alerts.png` shows $0.00 used against each budget when it was taken. Earlier versions of the README and blog post quoted about $43. Nothing here supports that figure and it has been removed.
 
 
 ### Snapshot 2026-05-06T21-55-52Z

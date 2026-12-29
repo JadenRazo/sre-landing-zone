@@ -1,13 +1,23 @@
 # sre-landing-zone
 
-A Day-2 multi-account AWS landing zone evolved from [`sre-reference-app`](https://github.com/JadenRazo/sre-reference-app) — the SRE GameDay project that proved 78-second recovery from a controlled task termination. This sibling repo takes that single-account snapshot and stacks the production posture on top: 5 AWS accounts, Org-wide audit, Pilot-Light DR across regions, edge protection (CloudFront + WAF + Cognito), cross-account auto-stop, and a Lambda-driven cost discipline loop — all kept inside a $120 AWS credit budget over 8–10 weeks of build time.
+A Day-2 multi-account AWS landing zone evolved from [`sre-reference-app`](https://github.com/JadenRazo/sre-reference-app) — the SRE GameDay project that proved 78-second recovery from a controlled task termination. This sibling repo takes that single-account snapshot and stacks the production posture on top: 5 AWS accounts, Org-wide audit, Pilot-Light DR across regions, edge protection (CloudFront + WAF + Cognito), cross-account auto-stop, and a Lambda-driven cost discipline loop, planned against a $120 AWS credit budget.
 
 Built as the hands-on portfolio for **AWS SAA-C03**, also serves as conceptual prep for **CLF**, **AZ-204** (Azure equivalents documented inline), **CompTIA Cloud+**, and **ISC2 CCSP**.
 
-> **Evidence status:** the table and screenshots below record the May 2026
-> build. They are not a claim that these resources or account relationships are
-> currently deployed. Cloud-changing workflows are manual-only; current state
-> must be verified in AWS before any apply or destroy.
+> **Status (as of 2026-12-05): this environment no longer exists.** It was built
+> in May 2026. The AWS organization and every account this repo deployed into
+> have since been deleted, so nothing described here is running and none of it
+> can be re-checked against live AWS. The table and screenshots below are
+> historical records of that build.
+>
+> **The failover drill did not succeed.** The one captured run never got a
+> healthy response from the DR region, and it was not rerun before the
+> environment was deleted. No recovery time was measured. See
+> [docs/04-failover-drill.md](docs/04-failover-drill.md).
+>
+> Some items in the prose and diagrams were designed but never built. They are
+> listed under [Designed, not built](#designed-not-built). Cloud-changing
+> workflows are manual-only.
 
 ![Landing Zone Overview](docs/architecture-landing-zone.png)
 
@@ -18,11 +28,30 @@ Built as the hands-on portfolio for **AWS SAA-C03**, also serves as conceptual p
 | 0 | Multi-account foundation | Org `o-9itq8iim1q`, 4 member accounts, 4 SCPs |
 | 1 | Centralized security & observability | Org CloudTrail + GuardDuty + Security Hub + 8 Config rules + Budgets |
 | 2 | Migrate sre-reference-app into workloads-dev | VPC + NAT + ALB + ECS Fargate + Secrets Manager + dashboards/alarms |
-| 3 | DR — Pilot Light to us-east-1 | DR ALB + ECS @ 0 + ECR replication + DynamoDB Global Table + Route 53 health checks |
+| 3 | DR — Pilot Light to us-east-1 | DR ALB + ECS @ 0 + ECR replication + DynamoDB Global Table + Route 53 health checks. The failover drill did not recover |
 | 4 | Edge, data, and identity | CloudFront `d27jg5do0x332j.cloudfront.net` + WAF (3 rules) + Cognito |
 | 5 | Migration write-up + visual artifacts | **complete** — 7 diagrams, 6 R's analysis, blog post, failover drill writeup |
-| 6 | Cost discipline & auto-teardown | Tag-based Lambda auto-stop + EventBridge + Cost Anomaly + Tag Policy |
+| 6 | Cost discipline & auto-teardown | Tag-based Lambda auto-stop + EventBridge + Cost Anomaly + Tag Policy (created, not attached) |
 | 7 | CI/CD — GitHub Actions OIDC | OIDC provider + runner role + static/apply/teardown workflows |
+
+## Designed, not built
+
+These appeared in earlier versions of the docs, or still appear in the generated diagrams, but are either absent from the Terraform or were never shown to work.
+
+| Item | What the repo actually has |
+|---|---|
+| Working cross-region failover | The standby stack in us-east-1 was applied. The drill did not recover and was not rerun ([docs/04-failover-drill.md](docs/04-failover-drill.md)). |
+| Route 53 failover routing | Two health checks and one alarm (`infra/03-dr-pilot-light/route53-healthchecks.tf`). No failover records. |
+| S3 Object Lock on the audit bucket | Versioning, KMS encryption, lifecycle rules and a TLS-only bucket policy (`infra/01-security-baseline/log-archive-bucket.tf`). No Object Lock, and `force_destroy = true`. |
+| ACM certificate / TLS at the load balancer | The ALB listens on HTTP:80 only. CloudFront uses its default certificate and reaches the origin over HTTP (`infra/04-edge-and-data/cloudfront.tf`). |
+| Customer-managed KMS key and rotation for the app secret | One Secrets Manager secret on the AWS-managed key, with no rotation configured (`infra/02-workload-dev/secrets.tf`). |
+| VPC Flow Logs | Deferred. See the comment in `infra/02-workload-dev/network.tf`. |
+| VPC endpoints instead of NAT | A single NAT Gateway. Endpoints are described as an alternative in `infra/02-workload-dev/README.md`. |
+| Tag Policy enforcement | The policy is created through the CLI from a `null_resource` (`infra/06-cost-controls/tag-policy.tf`) and is never attached to a root, OU or account. |
+| Required reviewers on apply | `apply.yml` names the `production` GitHub Environment. Its own comment says the job runs without a gate until reviewers are configured, and this repo holds no evidence that they were. |
+| Recorded build cost | One early Cost Explorer snapshot with no total ([docs/03-cost-analysis.md](docs/03-cost-analysis.md)). |
+
+The diagrams in `docs/` were generated from the design (`diagrams/architecture.py`) and have not been regenerated. They still show Object Lock, an ACM label and Route 53 failover routes.
 
 ---
 
@@ -46,7 +75,7 @@ Every API call across all 5 accounts → Org CloudTrail → KMS-encrypted S3 in 
 
 ![DR](docs/architecture-dr-pilot-light.png)
 
-Standby region has full infrastructure (ALB, ECS task definition, ECR replica, DynamoDB Global Table replica) but `desired_count=0` on the service. Failover is a single `aws ecs update-service --desired-count 2`. Route 53 health checks watch both ALBs. Documented drill: ~2 minutes time-to-recovery (Fargate cold-start dominates).
+Standby region has full infrastructure (ALB, ECS task definition, ECR replica, DynamoDB Global Table replica) but `desired_count=0` on the service. The intended failover is a single `aws ecs update-service --desired-count 2`. Route 53 health checks watch both ALBs, but there are no failover records, so nothing redirects traffic. The one drill that was run did not recover, and no time-to-recovery was measured ([docs/04-failover-drill.md](docs/04-failover-drill.md)).
 
 ### Edge — CloudFront + WAF + Cognito
 
@@ -117,9 +146,9 @@ ECS service 1/1 healthy, CloudWatch dashboard with **real metric movement** from
 ![CloudWatch dashboard with traffic](screenshots/08-cloudwatch-dashboard.png)
 ![Burn-rate alarms](screenshots/09-burn-rate-alarms.png)
 
-### DR drill — Pilot Light failover
+### DR drill — Pilot Light failover (did not recover)
 
-Real `failover-drill.sh` run: scaled primary to 0, watched DR ALB serve 503/502 during cutover, scaled DR up:
+`failover-drill.sh` run against the live build: scaled primary to 0, scaled DR to 2, then polled the DR ALB 20 times. It returned 503 three times, then 502 seventeen times, and never returned 200. Recovery was not demonstrated ([docs/04-failover-drill.md](docs/04-failover-drill.md)):
 
 ![Failover drill terminal output](screenshots/10-failover-drill.png)
 
@@ -136,13 +165,13 @@ Capture playbook at [docs/screenshots-checklist.md](docs/screenshots-checklist.m
 
 ## Cost — May 2026 build ledger
 
-The project ledger recorded approximately **$43 of a $120 build budget**. See [docs/03-cost-analysis.md](docs/03-cost-analysis.md) for its dated assumptions and phase breakdown. These are historical observations, not current AWS prices or a current bill.
+Total spend for the build was not captured. The only Cost Explorer snapshot in [docs/03-cost-analysis.md](docs/03-cost-analysis.md) (taken 2026-05-06, covering 2026-05-01 to 2026-05-06) recorded `Total (Unblended): $null`, and the Budgets screenshot above shows $0.00 used when it was taken. An earlier version of this README gave a figure of about $43. No file or screenshot in this repo supports it. The dollar amounts elsewhere in these docs are design estimates, not billed amounts.
 
-The cost discipline that made this possible:
+The cost controls that were built:
 
-1. **Tear down between sessions.** `make down` from `infra/02-workload-dev/` and `infra/03-dr-pilot-light/` reduces hourly cost from ~$0.11 to ~$0.012.
-2. **Auto-stop Lambda.** EventBridge fires at 8 PM PST, scales workload to 0. Forgotten-overnight protection.
-3. **Cost Anomaly Detection.** Catches spikes > $5 within hours, routed to email via the existing SNS topic.
+1. **Tear down between sessions.** `make down` from `infra/02-workload-dev/`, and `terraform destroy` from `infra/03-dr-pilot-light/` and `infra/04-edge-and-data/` (those two phases have no Makefile). Estimated hourly cost drops from ~$0.11 to ~$0.012.
+2. **Auto-stop Lambda.** EventBridge fires at 8 PM PST and scales every ECS service tagged `Environment=dev` in workloads-dev to 0. This stops task cost only. The NAT Gateway and load balancers keep billing until they are destroyed.
+3. **Cost Anomaly Detection.** Configured to route anomalies of $5 or more to email via the existing SNS topic.
 4. **Budgets at four thresholds.** $20 forecast (warning), $50 (concern), $80 (action), $100 (stop).
 
 ---
@@ -158,8 +187,8 @@ sre-landing-zone/
 │   ├── 00-architecture-before.md    # sre-reference-app starting state
 │   ├── 01-architecture-after.md     # this project's end state
 │   ├── 02-six-rs-analysis.md        # migration classification per component
-│   ├── 03-cost-analysis.md          # actuals ledger, appended each phase
-│   ├── 04-failover-drill.md         # Phase 3 drill writeup
+│   ├── 03-cost-analysis.md          # cost estimates + one snapshot (no total)
+│   ├── 04-failover-drill.md         # Phase 3 drill record (did not recover)
 │   ├── 05-migration-blog-post.md    # ~1300-word portfolio post
 │   ├── azure-equivalents.md         # AZ-204 cross-reference
 │   ├── screenshots-checklist.md     # what to capture, where, when
@@ -212,10 +241,11 @@ make logs                            # tail container logs
 # ...do the work...
 make down                            # IMPORTANT — destroys NAT + ALB + ECS
 
-# Phases 3, 4 — same pattern, apply when needed for portfolio screenshots
+# Phases 3, 4: terraform init / plan / apply from each directory.
+# There is no Makefile in those phases; tear down with `terraform destroy`.
 ```
 
-**Critical rule:** at end of every study session, run `make down` on Phases 2, 3, 4. NAT Gateway alone is $32/mo if left running.
+**Critical rule:** at end of every study session, run `make down` in Phase 2 and `terraform destroy` in Phases 3 and 4. NAT Gateway alone is $32/mo if left running.
 
 ---
 

@@ -2,12 +2,17 @@
 # failover-drill.sh — chaos drill for the Pilot Light DR pattern.
 #
 # Procedure:
-#   1. Confirm primary serving 200s
+#   1. Confirm primary serving 200s (abort if not)
 #   2. Scale primary to 0
-#   3. Watch Route 53 health-check status flip
-#   4. Scale DR to 2 (and pin desired-count, since Phase 3 ignores changes)
-#   5. Confirm DR serving 200s; capture timing
-#   6. Reverse: scale primary back, scale DR to 0
+#   3. Scale DR to 2
+#   4. Poll the DR ALB directly for a 200 (20 attempts, 15 s apart); capture timing
+#   5. Reverse: scale primary back to 1, scale DR to 0
+#
+# This script does not read Route 53 health-check status and does not change
+# DNS. It talks to the two ALB hostnames directly.
+#
+# Exit status: 0 only if the DR ALB returned 200. If it never does, the
+# reversal in step 5 still runs and the script then exits 1.
 #
 # Run from infra/03-dr-pilot-light/ after `terraform apply`.
 set -euo pipefail
@@ -68,6 +73,7 @@ echo "DR scaled to 2 at $(date -u +%H:%M:%S) UTC"
 
 echo ""
 echo -e "${YELLOW}── Step 3: Wait for DR to serve 200 ──${NC}"
+RECOVERED=0
 for i in $(seq 1 20); do
   code=$(curl -s -o /dev/null -w "%{http_code}" "http://$DR_ALB/" --max-time 5 || echo "fail")
   echo "  attempt $i: $code"
@@ -75,10 +81,14 @@ for i in $(seq 1 20); do
     END=$(date +%s)
     ELAPSED=$((END - START))
     echo -e "${GREEN}DR healthy after ${ELAPSED}s.${NC}"
+    RECOVERED=1
     break
   fi
   sleep 15
 done
+if [ "$RECOVERED" -ne 1 ]; then
+  echo -e "${RED}DR never returned 200 in 20 attempts. Recovery NOT demonstrated.${NC}"
+fi
 
 echo ""
 echo -e "${YELLOW}── Step 4: Reverse — scale PRIMARY back to 1, DR to 0 ──${NC}"
@@ -88,5 +98,10 @@ aws ecs update-service --region $PRIMARY_REGION \
 aws ecs update-service --region $DR_REGION \
   --cluster sre-workloads-dev-dr --service sre-reference-app \
   --desired-count 0 --query "service.desiredCount" --output text > /dev/null
+
+if [ "$RECOVERED" -ne 1 ]; then
+  echo -e "${RED}Drill FAILED.${NC} Desired counts were reset (primary 1, DR 0), but DR did not serve a 200."
+  exit 1
+fi
 
 echo -e "${GREEN}Drill complete.${NC} Capture this terminal as screenshots/10-failover-drill.png."
