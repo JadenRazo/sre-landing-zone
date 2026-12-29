@@ -6,7 +6,7 @@ A multi-account AWS landing zone in Terraform, built and run in May 2026 around 
 [sre-reference-app](https://github.com/JadenRazo/sre-reference-app). It adds separate accounts, organization-wide
 guardrails and audit logs, a standby region, an edge layer and cost controls.
 
-[![Five AWS accounts in one organization. An engineer signs in through IAM Identity Center. Service control policies apply to the Workloads unit, and three of the four also apply to the Security unit. CloudTrail and AWS Config write to an encrypted bucket in the log-archive account. GuardDuty, Security Hub and the Config aggregator run in audit-security.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@10d4e64d593abc66ede152d48984253136bb399e/docs/diagrams/organization.png)](docs/diagrams/organization.svg)
+[![Five AWS accounts in one organization. An engineer signs in through IAM Identity Center. Service control policies apply to the Workloads unit, and three of the four also apply to the Security unit. CloudTrail and AWS Config write to an encrypted bucket in the log-archive account. GuardDuty, Security Hub and the Config aggregator run in audit-security.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@5ec1dc6e40655d2e3a03b0cb2d74a7d34ad60087/docs/diagrams/organization.png)](docs/diagrams/organization.svg)
 
 > **This environment no longer exists.** The AWS organization and every account it deployed into have been deleted
 > (status as of 2026-12-05). Nothing described here is running, and none of it can be checked again against live AWS.
@@ -48,7 +48,7 @@ unit had no accounts and no policies.
 
 ### Application, edge and standby region
 
-[![Runtime in the workloads-dev account. Clients reach CloudFront with WAF over HTTPS, then a load balancer over plain HTTP, then one Fargate task in private subnets. A NAT gateway carries outbound traffic. The standby region us-east-1 has its own load balancer and the same service at zero tasks. Route 53 only runs health checks.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@10d4e64d593abc66ede152d48984253136bb399e/docs/diagrams/runtime.png)](docs/diagrams/runtime.svg)
+[![Runtime in the workloads-dev account. Clients reach CloudFront with WAF over HTTPS, then a load balancer over plain HTTP, then one Fargate task in private subnets. A NAT gateway carries outbound traffic. The standby region us-east-1 has its own load balancer and the same service at zero tasks. Route 53 only runs health checks.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@5ec1dc6e40655d2e3a03b0cb2d74a7d34ad60087/docs/diagrams/runtime.png)](docs/diagrams/runtime.svg)
 
 | Part | What it does |
 | --- | --- |
@@ -63,7 +63,7 @@ unit had no accounts and no policies.
 
 ## The failover drill
 
-[![Timeline of the drill on 6 May 2026. The main region is scaled to zero at 23:24:01 UTC and the standby region to two tasks at 23:24:03. Twenty checks of the standby load balancer return 503 three times and then 502 seventeen times, never 200.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@10d4e64d593abc66ede152d48984253136bb399e/docs/diagrams/failover-drill.png)](docs/diagrams/failover-drill.svg)
+[![Timeline of the drill on 6 May 2026. The main region is scaled to zero at 23:24:01 UTC and the standby region to two tasks at 23:24:03. Twenty checks of the standby load balancer return 503 three times and then 502 seventeen times, never 200.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@5ec1dc6e40655d2e3a03b0cb2d74a7d34ad60087/docs/diagrams/failover-drill.png)](docs/diagrams/failover-drill.svg)
 
 1. The script confirmed that the main region answered 200, then scaled it to 0 tasks.
 2. It scaled the standby service from 0 tasks to 2.
@@ -77,7 +77,7 @@ printed "Drill complete" after this result. It now reports the failure and exits
 
 ## How changes and cost are controlled
 
-[![Five lanes. Pull requests are formatted and validated without AWS access. Apply runs one phase by hand through GitHub OIDC. Teardown of the costly phases is started by hand. A nightly rule scales tagged development services to zero. Budgets and anomaly detection send email.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@10d4e64d593abc66ede152d48984253136bb399e/docs/diagrams/delivery-and-cost.png)](docs/diagrams/delivery-and-cost.svg)
+[![Five lanes. Pull requests are formatted and validated without AWS access. Apply runs one phase by hand through GitHub OIDC. Teardown of the costly phases is started by hand. A nightly rule scales tagged development services to zero. Budgets and anomaly detection send email.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@5ec1dc6e40655d2e3a03b0cb2d74a7d34ad60087/docs/diagrams/delivery-and-cost.png)](docs/diagrams/delivery-and-cost.svg)
 
 1. **Check.** Every pull request formats and validates all nine stacks. It does not produce a live plan.
 2. **Apply.** Started by hand for one phase, with the phase path typed again. It signs in through GitHub OIDC, so no AWS

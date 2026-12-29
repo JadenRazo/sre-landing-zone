@@ -44,7 +44,7 @@
 <rect x="224" y="392" width="720" height="170" rx="6" fill="#fef7ef" stroke="#c2670f" stroke-width="2">
 </rect>
 <text x="240" y="417" font-size="16" font-weight="700" fill="#a04f06" text-anchor="start">Guardrails: service control policies</text>
-<text x="240" y="437" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">attached to units, so the management account is exempt</text>
+<text x="240" y="437" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">attached to units. AWS never applies them to the management account</text>
 <rect x="224" y="630" width="500" height="278" rx="6" fill="#ffffff" stroke="#7d8998" stroke-width="2">
 </rect>
 <svg x="234" y="638" width="26" height="26" viewBox="0 0 48 48" xmlns:xlink="http://www.w3.org/1999/xlink" fill="#000">
@@ -275,8 +275,8 @@
     </g>
 </svg>
 <text x="1440" y="818" font-size="16.5" font-weight="700" fill="#1b2430" text-anchor="middle">Aggregator</text>
-<text x="1440" y="837" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="middle">one view of</text>
-<text x="1440" y="856" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="middle">AWS Config</text>
+<text x="1440" y="837" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="middle">covers all accounts,</text>
+<text x="1440" y="856" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="middle">only one records</text>
 <rect x="240" y="458" width="163" height="84" rx="6" fill="#fdeceb" stroke="#b3261b" stroke-width="2.2">
 </rect>
 <text x="255" y="496.5" font-size="16.5" font-weight="700" fill="#a01f15" text-anchor="start">No root user</text>
