@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 650" width="1600" height="650" font-family="Arial, 'Liberation Sans', Helvetica, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">The failover drill that did not recover</title>
+<desc id="d">The main region was scaled to zero tasks at 23:24:01 and the standby region to two tasks at 23:24:03. The script then checked the standby load balancer 20 times, about 15 seconds apart. Checks 1 to 3 returned 503 and checks 4 to 20 returned 502. No check returned 200, so recovery was not shown.</desc>
+<defs>
+</defs>
+<rect width="1600" height="650" fill="#ffffff">
+</rect>
+<text x="40" y="50" font-size="30" font-weight="700" fill="#1b2430" text-anchor="start">The failover drill that did not recover</text>
+<text x="40" y="78" font-size="17" font-weight="400" fill="#4a5866" text-anchor="start">One captured run of failover-drill.sh on 6 May 2026, times in UTC. No recovery time was measured, and the drill was never repeated.</text>
+<rect x="40" y="462" width="490" height="142" rx="6" fill="#fff9e0" stroke="#a37a00" stroke-width="2.2">
+</rect>
+<text x="55" y="501" font-size="16.5" font-weight="700" fill="#7a5b00" text-anchor="start">Most likely cause, not confirmed</text>
+<text x="55" y="522" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">The standby region expects port 80 unless told</text>
+<text x="55" y="541" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">otherwise. The application listens on 8080.</text>
+<text x="55" y="560" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">The value that was applied was not kept, and no</text>
+<text x="55" y="579" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">logs or service events were saved.</text>
+<rect x="555" y="462" width="490" height="142" rx="6" fill="#e2f2e0" stroke="#2c7a2c" stroke-width="2.2">
+</rect>
+<text x="570" y="501" font-size="16.5" font-weight="700" fill="#22641f" text-anchor="start">Fixed in the repository afterwards</text>
+<text x="570" y="522" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">The script used to print "Drill complete" and</text>
+<text x="570" y="541" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">exit 0 after this result. It now reports the</text>
+<text x="570" y="560" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">failure, still puts both regions back, and</text>
+<text x="570" y="579" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">exits 1.</text>
+<rect x="1070" y="462" width="490" height="142" rx="6" fill="#e8f1fb" stroke="#2f6fbd" stroke-width="2.2">
+</rect>
+<text x="1085" y="501" font-size="16.5" font-weight="700" fill="#1d5aa3" text-anchor="start">What a second run would need</text>
+<text x="1085" y="522" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">The same port and /health check in both regions,</text>
+<text x="1085" y="541" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">the missing error-rate setting, saved logs, and</text>
+<text x="1085" y="560" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">a real traffic switch. The script calls the</text>
+<text x="1085" y="579" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">standby load balancer directly.</text>
+<text x="40" y="275" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">Check no.</text>
+<rect x="249.63636363636365" y="196" width="180.5909090909091" height="42" rx="5" fill="#fff9e0" stroke="#a37a00" stroke-width="1.8">
+</rect>
+<text x="339.9318181818182" y="222.5" font-size="14.5" font-weight="700" fill="#7a5b00" text-anchor="middle">503, three times</text>
+<rect x="430.22727272727275" y="196" width="1058.6363636363637" height="42" rx="5" fill="#fdeceb" stroke="#b3261b" stroke-width="1.8">
+</rect>
+<text x="959.5454545454546" y="222.5" font-size="14.5" font-weight="700" fill="#a01f15" text-anchor="middle">502, seventeen times</text>
+<rect x="212.27272727272728" y="142" width="1276.5909090909092" height="42" rx="5" fill="#f7f8fa" stroke="#b5bec8" stroke-width="1.8">
+</rect>
+<text x="850.5681818181819" y="168.5" font-size="14.5" font-weight="700" fill="#3b4754" text-anchor="middle">main region at 0 tasks, standby region asked for 2 tasks, one check about every 15 seconds</text>
+<line x1="150" y1="250" x2="1520" y2="250" stroke="#1b2430" stroke-width="2.4">
+</line>
+<line x1="274.54545454545456" y1="244" x2="274.54545454545456" y2="256" stroke="#1b2430" stroke-width="2">
+</line>
+<text x="274.54545454545456" y="275" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="middle">1</text>
+<line x1="461.3636363636364" y1="244" x2="461.3636363636364" y2="256" stroke="#1b2430" stroke-width="2">
+</line>
+<text x="461.3636363636364" y="275" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="middle">4</text>
+<line x1="710.4545454545455" y1="244" x2="710.4545454545455" y2="256" stroke="#1b2430" stroke-width="2">
+</line>
+<text x="710.4545454545455" y="275" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="middle">8</text>
+<line x1="959.5454545454546" y1="244" x2="959.5454545454546" y2="256" stroke="#1b2430" stroke-width="2">
+</line>
+<text x="959.5454545454546" y="275" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="middle">12</text>
+<line x1="1208.6363636363635" y1="244" x2="1208.6363636363635" y2="256" stroke="#1b2430" stroke-width="2">
+</line>
+<text x="1208.6363636363635" y="275" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="middle">16</text>
+<line x1="1457.7272727272727" y1="244" x2="1457.7272727272727" y2="256" stroke="#1b2430" stroke-width="2">
+</line>
+<text x="1457.7272727272727" y="275" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="middle">20</text>
+<line x1="178.02272727272725" y1="286" x2="178.02272727272725" y2="382.8" stroke="#2f6fbd" stroke-width="1.6">
+</line>
+<circle cx="178.02272727272725" cy="250" r="7" fill="#e8f1fb" stroke="#2f6fbd" stroke-width="3">
+</circle>
+<text x="176.02272727272725" y="400.8" font-size="16.5" font-weight="700" fill="#1d5aa3" text-anchor="start">23:24:01 Main region off</text>
+<text x="176.02272727272725" y="420.8" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">scaled from 1 task to 0</text>
+<line x1="212.27272727272728" y1="286" x2="212.27272727272728" y2="294" stroke="#2f6fbd" stroke-width="1.6">
+</line>
+<circle cx="212.27272727272728" cy="250" r="7" fill="#e8f1fb" stroke="#2f6fbd" stroke-width="3">
+</circle>
+<text x="210.27272727272728" y="312" font-size="16.5" font-weight="700" fill="#1d5aa3" text-anchor="start">23:24:03 Standby on</text>
+<text x="210.27272727272728" y="332" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">scaled from 0 tasks to 2</text>
+<line x1="461.3636363636364" y1="286" x2="461.3636363636364" y2="294" stroke="#b3261b" stroke-width="1.6">
+</line>
+<circle cx="461.3636363636364" cy="250" r="7" fill="#fdeceb" stroke="#b3261b" stroke-width="3">
+</circle>
+<text x="459.3636363636364" y="312" font-size="16.5" font-weight="700" fill="#a01f15" text-anchor="start">Check 4: the error changes</text>
+<text x="459.3636363636364" y="332" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">tasks probably registered, but not answering</text>
+<line x1="1457.7272727272727" y1="286" x2="1457.7272727272727" y2="294" stroke="#b3261b" stroke-width="1.6">
+</line>
+<circle cx="1457.7272727272727" cy="250" r="7" fill="#fdeceb" stroke="#b3261b" stroke-width="3">
+</circle>
+<text x="1459.7272727272727" y="312" font-size="16.5" font-weight="700" fill="#a01f15" text-anchor="end">Check 20: still 502</text>
+<text x="1459.7272727272727" y="332" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="end">the script starts to put</text>
+<text x="1459.7272727272727" y="351" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="end">both regions back</text>
+</svg>
