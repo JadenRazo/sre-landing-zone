@@ -126,7 +126,7 @@
 </svg>
 <text x="734" y="417.5" font-size="16.5" font-weight="700" fill="#1b2430" text-anchor="start">OIDC sign-in</text>
 <text x="734" y="438.5" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">no stored AWS key</text>
-<rect x="978" y="380" width="256" height="82" rx="6" fill="#ffffff" stroke="#8a97a5" stroke-width="1.6">
+<rect x="978" y="380" width="256" height="82" rx="6" fill="#fff9e0" stroke="#a37a00" stroke-width="2.2">
 </rect>
 <svg x="990" y="402" width="38" height="38" viewBox="0 0 48 48" xmlns:xlink="http://www.w3.org/1999/xlink" fill="#000">
 <g id="i6-Icon-Resource/Security-Identity-and-Compliance/Res_AWS-Identity-Access-Management_Role_48" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
@@ -134,8 +134,9 @@
 </path>
     </g>
 </svg>
-<text x="1040" y="417.5" font-size="16.5" font-weight="700" fill="#1b2430" text-anchor="start">Runner role</text>
-<text x="1040" y="438.5" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">admin, for one hour</text>
+<text x="1040" y="408" font-size="16.5" font-weight="700" fill="#7a5b00" text-anchor="start">Runner role</text>
+<text x="1040" y="429" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">admin for one hour, trusts</text>
+<text x="1040" y="448" font-size="14.5" font-weight="400" fill="#4a5866" text-anchor="start">any branch of many repos</text>
 <rect x="1284" y="380" width="256" height="82" rx="6" fill="#ffffff" stroke="#8a97a5" stroke-width="1.6">
 </rect>
 <svg x="1296" y="402" width="38" height="38" viewBox="0 0 24 24" fill="#844FBA">
