@@ -6,6 +6,8 @@
 
 **Save all to** `screenshots/NN-name.png`. Use **macOS Cmd+Shift+4** or **Win Snip & Sketch** with the cursor not visible. PNG, no annotations needed — the diagrams already explain.
 
+Cover account numbers, email addresses and load balancer names before you commit a capture. The committed ones have gray boxes there.
+
 ## Active prep
 
 Before capturing, ensure:

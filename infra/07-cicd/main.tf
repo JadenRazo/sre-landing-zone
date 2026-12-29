@@ -12,6 +12,7 @@
 
 # AWS-side OIDC provider that trusts GitHub Actions tokens.
 data "aws_caller_identity" "current" {}
+data "aws_organizations_organization" "current" {}
 
 resource "aws_iam_openid_connect_provider" "github" {
   url            = "https://token.actions.githubusercontent.com"
@@ -81,7 +82,7 @@ resource "aws_iam_role_policy" "terraform_runner_assume_org" {
       Condition = {
         # Belt-and-suspenders: only allow assume into accounts in our Org.
         StringEquals = {
-          "aws:ResourceOrgID" = "o-9itq8iim1q"
+          "aws:ResourceOrgID" = data.aws_organizations_organization.current.id
         }
       }
     }]
