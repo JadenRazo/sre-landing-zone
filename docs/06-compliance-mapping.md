@@ -34,7 +34,7 @@ This is the artifact a security auditor or CCSP-aspirant would actually want.
 |---|---|---|
 | Identity Center user creation requires email-link verification | 0 | console step (Phase 0 README §3) |
 | Cognito email-verified attribute required | 4 | `cognito.tf` `auto_verified_attributes = ["email"]` |
-| GitHub OIDC trust policy gates `sub = repo:JadenRazo/sre-landing-zone:*` | 7 | `infra/07-cicd/main.tf` |
+| GitHub OIDC trust policy accepts only repositories of this owner whose names start with `sre-`, `aws-`, `azure-` or `multicloud-`. It is not limited to this repository | 7 | `infra/07-cicd/main.tf`, `variables.tf` |
 
 #### CC6.3 — Access to data and systems is restricted based on role
 | Evidence | Phase | Where |
@@ -118,7 +118,7 @@ This is the artifact a security auditor or CCSP-aspirant would actually want.
 | Control | Title | Phase | Evidence |
 |---|---|---|---|
 | **A.5.15** | Access control | 0 | Identity Center + permission sets + SCPs |
-| **A.5.18** | Access rights | 0, 7 | Permission sets. GitHub OIDC role is limited by repo `sub` and Org ID conditions but carries `AdministratorAccess` |
+| **A.5.18** | Access rights | 0, 7 | Permission sets. GitHub OIDC role is limited by a pattern of repository names and by an Org ID condition, but carries `AdministratorAccess` |
 | **A.5.31** | Legal/contractual requirements | 1, 6 | KMS encryption (data-at-rest), audit trail (logging requirements) |
 | **A.8.2** | Privileged access rights | 0 | Root MFA + SCPs preventing root usage |
 | **A.8.3** | Information access restriction | 0, 1 | Per-account separation, log-archive zero-IAM-principals |

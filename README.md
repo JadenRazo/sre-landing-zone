@@ -1,295 +1,188 @@
 # sre-landing-zone
 
-A Day-2 multi-account AWS landing zone evolved from [`sre-reference-app`](https://github.com/JadenRazo/sre-reference-app) — the SRE GameDay project that proved 78-second recovery from a controlled task termination. This sibling repo takes that single-account snapshot and stacks the production posture on top: 5 AWS accounts, Org-wide audit, Pilot-Light DR across regions, edge protection (CloudFront + WAF + Cognito), cross-account auto-stop, and a Lambda-driven cost discipline loop, planned against a $120 AWS credit budget.
+[![terraform static](https://github.com/JadenRazo/sre-landing-zone/actions/workflows/plan.yml/badge.svg)](https://github.com/JadenRazo/sre-landing-zone/actions/workflows/plan.yml)
 
-Built as the hands-on portfolio for **AWS SAA-C03**, also serves as conceptual prep for **CLF**, **AZ-204** (Azure equivalents documented inline), **CompTIA Cloud+**, and **ISC2 CCSP**.
+A multi-account AWS landing zone in Terraform, built and run in May 2026 around the small Flask service from
+[sre-reference-app](https://github.com/JadenRazo/sre-reference-app). It adds separate accounts, organization-wide
+guardrails and audit logs, a standby region, an edge layer and cost controls.
 
-> **Status (as of 2026-12-05): this environment no longer exists.** It was built
-> in May 2026. The AWS organization and every account this repo deployed into
-> have since been deleted, so nothing described here is running and none of it
-> can be re-checked against live AWS. The table and screenshots below are
-> historical records of that build.
+[![Five AWS accounts in one organization. An engineer signs in through IAM Identity Center. Service control policies apply to the Workloads unit, and three of the four also apply to the Security unit. CloudTrail and AWS Config write to an encrypted bucket in the log-archive account. GuardDuty, Security Hub and the Config aggregator run in audit-security.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@10d4e64d593abc66ede152d48984253136bb399e/docs/diagrams/organization.png)](docs/diagrams/organization.svg)
+
+> **This environment no longer exists.** The AWS organization and every account it deployed into have been deleted
+> (status as of 2026-12-05). Nothing described here is running, and none of it can be checked again against live AWS.
 >
-> **The failover drill did not succeed.** The one captured run never got a
-> healthy response from the DR region, and it was not rerun before the
-> environment was deleted. No recovery time was measured. See
-> [docs/04-failover-drill.md](docs/04-failover-drill.md).
+> **The failover drill did not succeed.** The one captured run never got a healthy answer from the standby region.
+> No recovery time was measured, and the drill was not repeated.
 >
-> Some items in the prose and diagrams were designed but never built. They are
-> listed under [Designed, not built](#designed-not-built). Cloud-changing
-> workflows are manual-only.
+> **Total spend was not captured.** Dollar amounts in these docs are estimates.
+>
+> Some parts were designed but never built. They are listed under [Designed, not built](#designed-not-built).
 
-![Landing Zone Overview](docs/architecture-landing-zone.png)
+## At a glance
 
-## Status
-
-| Phase | Title | Evidence captured in May 2026 |
-|-------|-------|-------|
-| 0 | Multi-account foundation | Org `o-9itq8iim1q`, 4 member accounts, 4 SCPs |
-| 1 | Centralized security & observability | Org CloudTrail + GuardDuty + Security Hub + 8 Config rules + Budgets |
-| 2 | Migrate sre-reference-app into workloads-dev | VPC + NAT + ALB + ECS Fargate + Secrets Manager + dashboards/alarms |
-| 3 | DR — Pilot Light to us-east-1 | DR ALB + ECS @ 0 + ECR replication + DynamoDB Global Table + Route 53 health checks. The failover drill did not recover |
-| 4 | Edge, data, and identity | CloudFront `d27jg5do0x332j.cloudfront.net` + WAF (3 rules) + Cognito |
-| 5 | Migration write-up + visual artifacts | **complete** — 7 diagrams, 6 R's analysis, blog post, failover drill writeup |
-| 6 | Cost discipline & auto-teardown | Tag-based Lambda auto-stop + EventBridge + Cost Anomaly + Tag Policy (created, not attached) |
-| 7 | CI/CD — GitHub Actions OIDC | OIDC provider + runner role + static/apply/teardown workflows |
-
-## Designed, not built
-
-These appeared in earlier versions of the docs, or still appear in the generated diagrams, but are either absent from the Terraform or were never shown to work.
-
-| Item | What the repo actually has |
-|---|---|
-| Working cross-region failover | The standby stack in us-east-1 was applied. The drill did not recover and was not rerun ([docs/04-failover-drill.md](docs/04-failover-drill.md)). |
-| Route 53 failover routing | Two health checks and one alarm (`infra/03-dr-pilot-light/route53-healthchecks.tf`). No failover records. |
-| S3 Object Lock on the audit bucket | Versioning, KMS encryption, lifecycle rules and a TLS-only bucket policy (`infra/01-security-baseline/log-archive-bucket.tf`). No Object Lock, and `force_destroy = true`. |
-| ACM certificate / TLS at the load balancer | The ALB listens on HTTP:80 only. CloudFront uses its default certificate and reaches the origin over HTTP (`infra/04-edge-and-data/cloudfront.tf`). |
-| Customer-managed KMS key and rotation for the app secret | One Secrets Manager secret on the AWS-managed key, with no rotation configured (`infra/02-workload-dev/secrets.tf`). |
-| VPC Flow Logs | Deferred. See the comment in `infra/02-workload-dev/network.tf`. |
-| VPC endpoints instead of NAT | A single NAT Gateway. Endpoints are described as an alternative in `infra/02-workload-dev/README.md`. |
-| Tag Policy enforcement | The policy is created through the CLI from a `null_resource` (`infra/06-cost-controls/tag-policy.tf`) and is never attached to a root, OU or account. |
-| Required reviewers on apply | `apply.yml` names the `production` GitHub Environment. Its own comment says the job runs without a gate until reviewers are configured, and this repo holds no evidence that they were. |
-| Recorded build cost | One early Cost Explorer snapshot with no total ([docs/03-cost-analysis.md](docs/03-cost-analysis.md)). |
-
-The diagrams in `docs/` were generated from the design (`diagrams/architecture.py`) and have not been regenerated. They still show Object Lock, an ACM label and Route 53 failover routes.
-
----
+- **Five accounts, four guardrails.** Service control policies deny the root user, other regions, switching off audit
+  services, and old instance metadata calls ([scps.tf](infra/00-org-bootstrap/scps.tf)).
+- **Audit logs in their own account.** An organization trail writes to a versioned, KMS-encrypted bucket that no
+  workload account owns ([cloudtrail.tf](infra/01-security-baseline/cloudtrail.tf)).
+- **A failed drill, kept on record.** What was run, what came back, the likely cause and what a second run would need
+  ([drill record](docs/04-failover-drill.md)).
+- **A nightly stop limited by tag.** The role behind it can only scale ECS services tagged `Environment=dev`
+  ([auto-stop-iam.tf](infra/06-cost-controls/auto-stop-iam.tf)).
+- **Pull requests need no cloud access.** Nine Terraform stacks are formatted and validated without state or
+  credentials ([plan.yml](.github/workflows/plan.yml)).
 
 ## Architecture
 
-The full Day-2 picture is four data planes operating in parallel:
+### Accounts and guardrails
 
-### Runtime — workloads-dev (us-west-2)
+| Account | Unit | What it holds |
+| --- | --- | --- |
+| management | none, exempt from the guardrails | Organization, IAM Identity Center, organization trail, AWS Config with 8 rules, budgets, nightly stop |
+| log-archive | Security | The audit bucket and its KMS key |
+| audit-security | Security | Delegated administrator for GuardDuty and Security Hub, Config aggregator |
+| workloads-dev | Workloads | The application, its edge and its standby region |
+| workloads-prod | Workloads | Empty. The account was created and nothing was deployed |
 
-![Runtime](docs/architecture-runtime.png)
+The Workloads unit gets all four policies. The Security unit gets three, without the instance metadata rule. The Sandbox
+unit had no accounts and no policies.
 
-Internet client → CloudFront (with WAF inspecting every request) → ALB → Fargate task in private subnet. Task pulls image from ECR via NAT, fetches `ERROR_RATE` config from Secrets Manager at boot, ships JSON-formatted logs to CloudWatch. Two burn-rate alarms compute `5xx_count / request_count` over 1h and 6h windows against an SLO-derived threshold (Google SRE Workbook pattern).
+### Application, edge and standby region
 
-### Audit — Org-wide
+[![Runtime in the workloads-dev account. Clients reach CloudFront with WAF over HTTPS, then a load balancer over plain HTTP, then one Fargate task in private subnets. A NAT gateway carries outbound traffic. The standby region us-east-1 has its own load balancer and the same service at zero tasks. Route 53 only runs health checks.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@10d4e64d593abc66ede152d48984253136bb399e/docs/diagrams/runtime.png)](docs/diagrams/runtime.svg)
 
-![Security Baseline](docs/architecture-security-baseline.png)
+| Part | What it does |
+| --- | --- |
+| CloudFront and WAF | Ends HTTPS, applies two AWS managed rule sets and a limit of 1,000 requests in 5 minutes per address |
+| Load balancer | Takes HTTP on port 80 and checks `/health` |
+| Fargate task | One Flask task in private subnets. It fails 5% of requests on purpose, so the charts have something to show |
+| Secrets Manager | Gives the task its `ERROR_RATE` value at start |
+| CloudWatch | JSON logs, a dashboard, and burn-rate alarms over 1 hour and 6 hours, based on the [Google SRE Workbook](https://sre.google/workbook/alerting-on-slos/) |
+| Standby region | A load balancer kept ready, the same service at 0 tasks, a copy of the image and a copy of the flag table |
 
-Every API call across all 5 accounts → Org CloudTrail → KMS-encrypted S3 in `log-archive`. Config records resource changes; GuardDuty + Security Hub aggregate threats and compliance posture in `audit-security` (the delegated admin). The `log-archive` account has zero IAM principals beyond the org access role — a workload account compromise can't tamper with the audit trail.
+[docs/01-architecture-after.md](docs/01-architecture-after.md) goes through each part.
 
-### DR — Pilot Light to us-east-1
+## The failover drill
 
-![DR](docs/architecture-dr-pilot-light.png)
+[![Timeline of the drill on 6 May 2026. The main region is scaled to zero at 23:24:01 UTC and the standby region to two tasks at 23:24:03. Twenty checks of the standby load balancer return 503 three times and then 502 seventeen times, never 200.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@10d4e64d593abc66ede152d48984253136bb399e/docs/diagrams/failover-drill.png)](docs/diagrams/failover-drill.svg)
 
-Standby region has full infrastructure (ALB, ECS task definition, ECR replica, DynamoDB Global Table replica) but `desired_count=0` on the service. The intended failover is a single `aws ecs update-service --desired-count 2`. Route 53 health checks watch both ALBs, but there are no failover records, so nothing redirects traffic. The one drill that was run did not recover, and no time-to-recovery was measured ([docs/04-failover-drill.md](docs/04-failover-drill.md)).
+1. The script confirmed that the main region answered 200, then scaled it to 0 tasks.
+2. It scaled the standby service from 0 tasks to 2.
+3. It checked the standby load balancer 20 times, about 15 seconds apart. It got 503 three times, then 502 seventeen
+   times ([terminal capture](screenshots/10-failover-drill.png)).
+4. It then started to put both regions back.
 
-### Edge — CloudFront + WAF + Cognito
+The most likely cause is a port mismatch: the standby stack expects port 80 unless told otherwise, and the application
+listens on 8080. This is not confirmed, because the applied value and the task logs were not kept. The script also
+printed "Drill complete" after this result. It now reports the failure and exits 1.
 
-![Edge](docs/architecture-edge.png)
+## How changes and cost are controlled
 
-CloudFront in front of the ALB with WAF (CommonRuleSet, KnownBadInputs, custom rate limit at 1000 req/5min/IP). Cognito User Pool with Hosted UI provisioned for hypothetical `/admin` route. S3 lifecycle on log-archive bucket: Standard → IA at 30d → Glacier IR at 90d → Deep Archive at 365d.
+[![Five lanes. Pull requests are formatted and validated without AWS access. Apply runs one phase by hand through GitHub OIDC. Teardown of the costly phases is started by hand. A nightly rule scales tagged development services to zero. Budgets and anomaly detection send email.](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@10d4e64d593abc66ede152d48984253136bb399e/docs/diagrams/delivery-and-cost.png)](docs/diagrams/delivery-and-cost.svg)
 
-### Cost discipline
+1. **Check.** Every pull request formats and validates all nine stacks. It does not produce a live plan.
+2. **Apply.** Started by hand for one phase, with the phase path typed again. It signs in through GitHub OIDC, so no AWS
+   key is stored.
+3. **Tear down.** Started by hand with a typed phrase. It removes the edge, the standby region and the workload in turn.
+4. **Stop at night.** At 04:00 UTC a Lambda function scales services tagged `Environment=dev` to 0. The NAT gateway and
+   load balancers keep billing until they are destroyed.
+5. **Warn.** Budget forecasts at 20, 50, 80 and 100 USD and cost jumps of 5 USD or more go to one email address.
 
-![Cost Controls](docs/architecture-cost-controls.png)
+Neither cloud-changing workflow has finished a run on GitHub. The only apply run, on 7 May 2026, was cancelled after one
+phase failed, and teardown was never started there. The reasons for this design are in [docs/ci-safety.md](docs/ci-safety.md).
 
-EventBridge cron @ 8 PM PST → Lambda in mgmt → assumes minimal-permission `AutoStopExecutorRole` in workloads-dev → **discovers all ECS services tagged `Environment=dev` and scales each to 0**. The IAM policy is tag-conditioned (`ecs:ResourceTag/Environment = dev`) so a compromised Lambda still can't stop production. Cost Anomaly Detection routes spikes > $5 to the budget-alerts SNS topic. Budgets at $20/$50/$80/$100% forecast thresholds.
+## What was built, phase by phase
 
-### CI/CD — no static keys
+| Phase | What it creates | Evidence from May 2026 |
+| --- | --- | --- |
+| [00](infra/00-org-bootstrap/README.md) Organization | 4 member accounts, 3 units, 4 policies, 4 permission sets | [Accounts](screenshots/01-org-accounts.png), [sign-in](screenshots/02-identity-center.png) |
+| [01](infra/01-security-baseline/README.md) Security baseline | Organization trail, Config, GuardDuty, Security Hub, budgets | [Trail](screenshots/03-cloudtrail-org-trail.png), [GuardDuty](screenshots/04-guardduty-delegated.png), [findings](screenshots/05-securityhub-findings.png), [budgets](screenshots/06-budget-alerts.png) |
+| [02](infra/02-workload-dev/README.md) Workload | VPC, load balancer, Fargate service, secret, dashboard, 2 alarms | [Service](screenshots/07-ecs-service-running.png), [dashboard](screenshots/08-cloudwatch-dashboard.png), [alarms](screenshots/09-burn-rate-alarms.png) |
+| [03](infra/03-dr-pilot-light/README.md) Standby region | Second load balancer, service at 0 tasks, image and table copies, health checks | [Failed drill](screenshots/10-failover-drill.png) |
+| [04](infra/04-edge-and-data/README.md) Edge | CloudFront, WAF with 3 rules, a Cognito user pool | [CloudFront](screenshots/11-cloudfront-distribution.png), [WAF](screenshots/12-waf-rules.png) |
+| [06](infra/06-cost-controls/README.md) Cost controls | Nightly stop, anomaly detection, an unattached Tag Policy | No capture |
+| [07](infra/07-cicd/README.md) CI/CD | GitHub OIDC provider and the Terraform runner role | No capture |
+| [08](infra/08-dns-delegation/README.md) DNS | A Route 53 zone for a delegated subdomain | No capture |
+| [_backend](infra/_backend/README.md) State | Bucket and lock table for shared state | Moving the state is not evidenced |
 
-![CI/CD](docs/architecture-cicd.png)
+Phase 05 was the writing: these documents and the pictures.
 
-The write workflows are designed to assume a federated IAM role via OIDC; the repository contains no static AWS access key. The trust policy gates on `sub = repo:JadenRazo/sre-landing-zone:*`, and the role's inline policy includes an `aws:ResourceOrgID` condition to restrict access to the recorded Organization.
+[![CloudWatch dashboard of the service on 6 May 2026, with request count, 5xx responses, latency and one running task](https://cdn.jsdelivr.net/gh/JadenRazo/sre-landing-zone@10d4e64d593abc66ede152d48984253136bb399e/screenshots/08-cloudwatch-dashboard.png)](screenshots/08-cloudwatch-dashboard.png)
 
-Three workflows, with review and cloud mutation intentionally separated:
+The dashboard on 6 May 2026, under generated traffic. The 5xx line is the error rate that the application produces on purpose.
 
-- **`plan.yml`** — credential-free PR/default-branch gate: format, backendless init, and validate every phase
-- **`apply.yml`** — manual-only, fixed phase choices, typed phase confirmation, and the `production` GitHub Environment
-- **`nightly-teardown.yml`** — manual-only until remote state is adopted; typed destructive confirmation and serialized cost-bearing phases
+## Designed, not built
 
-The rationale and operator preflight are in [docs/ci-safety.md](docs/ci-safety.md).
+These appeared in earlier versions of the docs or pictures. They are missing from the Terraform, or were never shown to work.
 
----
+| Item | What the repository has |
+| --- | --- |
+| Working failover to the second region | The standby stack was applied. The drill did not recover and was not repeated ([record](docs/04-failover-drill.md)). |
+| Route 53 failover routing | Two health checks and one alarm (`infra/03-dr-pilot-light/route53-healthchecks.tf`). No failover records. |
+| S3 Object Lock on the audit bucket | Versioning, KMS encryption, lifecycle rules and a TLS-only bucket policy (`infra/01-security-baseline/log-archive-bucket.tf`). No Object Lock, and `force_destroy = true`. |
+| ACM certificate, TLS at the load balancer | The load balancer listens on HTTP port 80 only. CloudFront uses its default certificate and reaches it over HTTP (`infra/04-edge-and-data/cloudfront.tf`). |
+| Own KMS key and rotation for the application secret | One secret on the AWS-managed key, with no rotation (`infra/02-workload-dev/secrets.tf`). |
+| VPC Flow Logs | Deferred. See the comment in `infra/02-workload-dev/network.tf`. |
+| VPC endpoints instead of NAT | One NAT gateway. Endpoints are described as an alternative in `infra/02-workload-dev/README.md`. |
+| Tag Policy enforcement | The policy is created through the CLI (`infra/06-cost-controls/tag-policy.tf`) and never attached to a root, unit or account. |
+| Required reviewers on apply | `apply.yml` names the `production` GitHub Environment. That environment had no protection rules when checked on 28 December 2026. |
+| Recorded build cost | One early Cost Explorer snapshot with no total ([docs/03-cost-analysis.md](docs/03-cost-analysis.md)). |
 
-## Migration narrative — 6 R's
+## Known limits
 
-![Before vs After](docs/architecture-six-rs-before-after.png)
+- **The burn-rate alarms notify nobody.** They have no action set (`infra/02-workload-dev/observability.tf`).
+- **The edge can be bypassed.** The load balancer accepts traffic from the whole internet, not only from CloudFront.
+- **The runner role is wide.** It has `AdministratorAccess`, and its trust policy accepts every repository of this owner
+  named `sre-*`, `aws-*`, `azure-*` or `multicloud-*` (`infra/07-cicd/variables.tf`).
+- **Two parts are not used by the application:** the Cognito user pool and the DynamoDB flag table.
+- **AWS Config records only the management account.** The aggregator would show other accounts once they record too.
+- **GuardDuty coverage is not proven.** Automatic enrolment was on, but the capture lists the member accounts as "Not a member".
 
-The visible lift is **Replatform** (5 components moved between accounts/regions) and **Refactor** (env var → Secrets Manager). The actual value is in the **new-capability layer** stacked on top: SCPs, audit, DR, edge, cost controls. Full classification table in [docs/02-six-rs-analysis.md](docs/02-six-rs-analysis.md).
+## Problems solved
 
----
+| Problem | Cause | What changed |
+| --- | --- | --- |
+| A failed drill ended with a green "Drill complete" and exit 0 | The script had no failure path | It reports the failure, still puts both regions back and exits 1 ([record](docs/04-failover-drill.md)) |
+| Terraform could not create the Tag Policy | AWS rejected the document sent by `aws_organizations_policy` | Phase 06 creates it through the AWS CLI ([write-up](docs/05-migration-blog-post.md)) |
+| Pull requests would fail for reasons unrelated to the change | A live plan needs credentials, state and every variable | The pull request check is static and needs none of them ([ci-safety](docs/ci-safety.md)) |
+| Four VPC endpoints in two zones cost more than a NAT gateway | About 58 USD against 32 USD a month, estimated | One NAT gateway, destroyed between sessions ([write-up](docs/05-migration-blog-post.md)) |
 
-## Screenshots — apply-time captures
+What I would do differently: build the cost controls right after the organization, and deploy the real application earlier.
+A placeholder page gives flat charts that show nothing.
 
-Twelve console captures were committed during the live build. Each is historical evidence of the recorded phase. A planned Cost Explorer capture was never added and is not claimed here.
+## Run it yourself
 
-### Multi-account foundation
-
-The Org tree showing all 5 accounts grouped by OU, plus Identity Center coverage:
-
-![Organizations: 5-account tree](screenshots/01-org-accounts.png)
-![Identity Center user assignments](screenshots/02-identity-center.png)
-
-### Audit baseline
-
-Org-wide CloudTrail, GuardDuty delegation, Security Hub findings:
-
-![CloudTrail org trail](screenshots/03-cloudtrail-org-trail.png)
-![GuardDuty delegated administrator](screenshots/04-guardduty-delegated.png)
-![Security Hub findings](screenshots/05-securityhub-findings.png)
-
-### Cost discipline
-
-Budgets at 4 forecast thresholds, hooked to SNS:
-
-![Budgets](screenshots/06-budget-alerts.png)
-
-### Workload running with real signal
-
-ECS service 1/1 healthy, CloudWatch dashboard with **real metric movement** from the Flask app's intentional 5% errors, both burn-rate alarms in OK state evaluating live data:
-
-![ECS service running](screenshots/07-ecs-service-running.png)
-![CloudWatch dashboard with traffic](screenshots/08-cloudwatch-dashboard.png)
-![Burn-rate alarms](screenshots/09-burn-rate-alarms.png)
-
-### DR drill — Pilot Light failover (did not recover)
-
-`failover-drill.sh` run against the live build: scaled primary to 0, scaled DR to 2, then polled the DR ALB 20 times. It returned 503 three times, then 502 seventeen times, and never returned 200. Recovery was not demonstrated ([docs/04-failover-drill.md](docs/04-failover-drill.md)):
-
-![Failover drill terminal output](screenshots/10-failover-drill.png)
-
-### Edge stack
-
-CloudFront in front of the ALB and the WAF web ACL with 3 rules:
-
-![CloudFront distribution](screenshots/11-cloudfront-distribution.png)
-![WAF rules](screenshots/12-waf-rules.png)
-
-Capture playbook at [docs/screenshots-checklist.md](docs/screenshots-checklist.md).
-
----
-
-## Cost — May 2026 build ledger
-
-Total spend for the build was not captured. The only Cost Explorer snapshot in [docs/03-cost-analysis.md](docs/03-cost-analysis.md) (taken 2026-05-06, covering 2026-05-01 to 2026-05-06) recorded `Total (Unblended): $null`, and the Budgets screenshot above shows $0.00 used when it was taken. An earlier version of this README gave a figure of about $43. No file or screenshot in this repo supports it. The dollar amounts elsewhere in these docs are design estimates, not billed amounts.
-
-The cost controls that were built:
-
-1. **Tear down between sessions.** `make down` from `infra/02-workload-dev/`, and `terraform destroy` from `infra/03-dr-pilot-light/` and `infra/04-edge-and-data/` (those two phases have no Makefile). Estimated hourly cost drops from ~$0.11 to ~$0.012.
-2. **Auto-stop Lambda.** EventBridge fires at 8 PM PST and scales every ECS service tagged `Environment=dev` in workloads-dev to 0. This stops task cost only. The NAT Gateway and load balancers keep billing until they are destroyed.
-3. **Cost Anomaly Detection.** Configured to route anomalies of $5 or more to email via the existing SNS topic.
-4. **Budgets at four thresholds.** $20 forecast (warning), $50 (concern), $80 (action), $100 (stop).
-
----
-
-## Repo layout
-
-```
-sre-landing-zone/
-├── README.md                        # this file
-├── diagrams/
-│   └── architecture.py              # mingrammer/diagrams generator → 7 PNGs in docs/
-├── docs/
-│   ├── 00-architecture-before.md    # sre-reference-app starting state
-│   ├── 01-architecture-after.md     # this project's end state
-│   ├── 02-six-rs-analysis.md        # migration classification per component
-│   ├── 03-cost-analysis.md          # cost estimates + one snapshot (no total)
-│   ├── 04-failover-drill.md         # Phase 3 drill record (did not recover)
-│   ├── 05-migration-blog-post.md    # ~1300-word portfolio post
-│   ├── azure-equivalents.md         # AZ-204 cross-reference
-│   ├── screenshots-checklist.md     # what to capture, where, when
-│   └── architecture-*.png           # 7 generated diagrams
-├── screenshots/                     # 12 historical console captures
-├── infra/
-│   ├── 00-org-bootstrap/            # Org + accounts + SCPs + Identity Center
-│   ├── 01-security-baseline/        # CloudTrail + Config + GD + Security Hub
-│   ├── 02-workload-dev/             # VPC + ALB + Fargate + Secrets + obs
-│   ├── 03-dr-pilot-light/           # us-east-1 standby + R53 + DDB Global
-│   ├── 04-edge-and-data/            # CloudFront + WAF + Cognito
-│   ├── 06-cost-controls/            # Lambda + EventBridge + anomaly + Tag Policy
-│   ├── 07-cicd/                     # GitHub Actions OIDC role
-│   └── _backend/                    # backend scaffold; migration not evidenced
-└── scripts/
-    ├── preflight.sh                 # read-only env check
-    └── cost-snapshot.sh             # cost-by-tag dump → docs/03 ledger
-```
-
-## How to run this
-
-These commands can create paid resources and, in Phase 0, AWS accounts. First
-read [docs/ci-safety.md](docs/ci-safety.md), confirm the current account and
-state backend, review a saved plan, and obtain the intended approval. The
-examples are not an instruction to apply the full stack unattended.
+The static check needs Terraform and Bash. It may download providers, but it reads no state and never calls AWS:
 
 ```bash
-# Phase 0 — one-time, hard-to-reverse (creates 4 AWS accounts with 90-day cooldown)
-cd infra/00-org-bootstrap
-cp terraform.tfvars.example terraform.tfvars && $EDITOR terraform.tfvars
-terraform init && terraform plan && terraform apply
-# Console: enable Identity Center, create user, then re-apply with -var enable_identity_center_resources=true
-
-# Phase 1 — security baseline (always-on, ~$5–15/mo)
-cd ../01-security-baseline
-cp terraform.tfvars.example terraform.tfvars && $EDITOR terraform.tfvars   # set alert_email
-terraform init && terraform apply
-
-# Phase 6 — cost controls FIRST (protects later phases from leak-overnight)
-cd ../06-cost-controls
-cp terraform.tfvars.example terraform.tfvars && $EDITOR terraform.tfvars
-terraform init && terraform apply
-
-# Phase 2 — workload (cycle up/down per study session)
-cd ../02-workload-dev
-cp terraform.tfvars.example terraform.tfvars
-terraform init && make up
-make curl                            # smoke test
-make logs                            # tail container logs
-# ...do the work...
-make down                            # IMPORTANT — destroys NAT + ALB + ECS
-
-# Phases 3, 4: terraform init / plan / apply from each directory.
-# There is no Makefile in those phases; tear down with `terraform destroy`.
+bash scripts/validate-terraform.sh
 ```
 
-**Critical rule:** at end of every study session, run `make down` in Phase 2 and `terraform destroy` in Phases 3 and 4. NAT Gateway alone is $32/mo if left running.
+Applying the phases creates paid resources and, in phase 00, new AWS accounts that are hard to remove. Read
+[docs/ci-safety.md](docs/ci-safety.md) first, then follow [docs/running-the-lab.md](docs/running-the-lab.md) phase by phase.
 
----
+**At the end of every session**, run `make down` in `infra/02-workload-dev/` and `terraform destroy` in
+`infra/03-dr-pilot-light/` and `infra/04-edge-and-data/`. The NAT gateway alone costs about 32 USD a month if it is left on.
 
-## Cross-certification mapping
+## Documentation
 
-Every phase deliberately covers concepts from multiple cert blueprints:
+| Document | What it covers |
+| --- | --- |
+| [Architecture before](docs/00-architecture-before.md) and [after](docs/01-architecture-after.md) | The single-account start and the multi-account result |
+| [Migration analysis](docs/02-six-rs-analysis.md) | Each component by the 6 R's: kept, moved or changed |
+| [Cost analysis](docs/03-cost-analysis.md) | Estimates, cost traps and the one snapshot |
+| [Failover drill](docs/04-failover-drill.md) | The run, the likely cause and what a second run needs |
+| [Write-up](docs/05-migration-blog-post.md) | The decisions and the lessons as a blog post |
+| [Compliance mapping](docs/06-compliance-mapping.md) | SOC 2, ISO 27001 and Well-Architected, with the gaps. Not reviewed by an auditor |
+| [Certification mapping](docs/certification-mapping.md) and [Azure equivalents](docs/azure-equivalents.md) | Which phase covers which exam topic |
+| [Screenshot checklist](docs/screenshots-checklist.md) | The capture plan. 12 of 13 were taken |
 
-| Phase | CLF | SAA | Cloud+ | CCSP | AZ-204 (conceptual) |
-|---|---|---|---|---|---|
-| 0 — Org/SCPs/Identity Center | ✓ | ✓✓ | ✓ | ✓✓ | Mgmt Groups + Policy + Entra ID |
-| 1 — Audit/security baseline | ✓ | ✓✓ | ✓ | ✓✓✓ | Defender + Activity Log + Sentinel |
-| 2 — Workload (private nets, secrets, IAM) | ✓ | ✓✓✓ | ✓✓ | ✓✓ | Container Apps + Private Endpoint + Key Vault |
-| 3 — DR Pilot Light | | ✓✓✓ | ✓✓ | ✓ | Site Recovery + Traffic Manager + Cosmos DB |
-| 4 — Edge (CloudFront/WAF/Cognito) | ✓ | ✓✓ | ✓ | ✓✓ | Front Door + WAF + Entra External ID |
-| 5 — Write-up + 6 R's | ✓ | ✓ | ✓✓ | ✓ | (general migration concepts) |
-| 6 — Cost discipline | ✓✓ | ✓ | ✓ | | Cost Management + Functions |
-| 7 — CI/CD (OIDC writes, static PR gate, manual apply) | ✓ | ✓✓ | ✓ | ✓✓ | GitHub Actions + Entra federation |
+The pictures in `docs/diagrams/` are SVG files that can be edited. Each PNG is made from its SVG at twice the size.
 
-Detailed Azure mappings in [docs/azure-equivalents.md](docs/azure-equivalents.md). SOC 2 / ISO 27001 / Well-Architected control mapping in [docs/06-compliance-mapping.md](docs/06-compliance-mapping.md).
-
----
-
-## What I'd do differently
-
-In order of impact (full version in [docs/05-migration-blog-post.md](docs/05-migration-blog-post.md)):
-
-1. **Wire cost controls in Phase 0**, not Phase 6. The auto-stop Lambda is so cheap to deploy and so high-leverage that it should be the second thing you build, not the last.
-2. **Skip Tag Policy via Terraform** in Phase 0. AWS Tag Policies have a schema gotcha that fights `aws_organizations_policy`. Going direct to `aws organizations create-policy` (as Phase 6 does) works first try.
-3. **Push the real workload image earlier.** CloudWatch dashboards and burn-rate alarms only become compelling once the app actually errors at the configured rate. Nginx-as-placeholder ships flat-line green graphs that don't sell the SRE narrative.
-
----
-
-## Sources
-
-- [AWS SAA-C03 Exam Guide](https://d1.awsstatic.com/training-and-certification/docs-sa-assoc/AWS-Certified-Solutions-Architect-Associate_Exam-Guide_C03.pdf)
-- Original [sre-reference-app](https://github.com/JadenRazo/sre-reference-app) — the workload that gets migrated here
-- [Google SRE Workbook — alerting on burn rate](https://sre.google/workbook/alerting-on-slos/)
-- [AWS Well-Architected Framework — Multi-account strategy](https://docs.aws.amazon.com/whitepapers/latest/organizing-your-aws-environment/organizing-your-aws-environment.html)
-
----
+Background reading: [AWS multi-account strategy](https://docs.aws.amazon.com/whitepapers/latest/organizing-your-aws-environment/organizing-your-aws-environment.html)
+and the [SAA-C03 exam guide](https://d1.awsstatic.com/training-and-certification/docs-sa-assoc/AWS-Certified-Solutions-Architect-Associate_Exam-Guide_C03.pdf).
 
 ## Security and license
 
-See [SECURITY.md](SECURITY.md) for private vulnerability reporting. Licensed
-under the [MIT License](LICENSE).
+See [SECURITY.md](SECURITY.md) for private vulnerability reporting. Licensed under the [MIT License](LICENSE).
 
-Built by [Jaden Razo](https://jadenrazo.dev) — SAA-C03 portfolio build, May 2026.
+Built by [Jaden Razo](https://jadenrazo.dev) in May 2026 while studying for AWS SAA-C03.

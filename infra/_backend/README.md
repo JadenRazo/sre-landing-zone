@@ -36,7 +36,7 @@ cd infra/$PHASE
 cat >> backend.tf <<EOF
 terraform {
   backend "s3" {
-    bucket         = "sre-landing-zone-tfstate-569239324174"
+    bucket         = "sre-landing-zone-tfstate-<management-account-id>"
     key            = "$PHASE/terraform.tfstate"
     region         = "us-west-2"
     dynamodb_table = "sre-landing-zone-tflock"

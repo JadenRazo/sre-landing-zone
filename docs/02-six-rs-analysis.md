@@ -2,7 +2,7 @@
 
 The 6 R's framework (Gartner / AWS Migration Strategy) classifies each component of a workload migration. We apply it retrospectively to the move from single-account `sre-reference-app` (the GameDay snapshot) to multi-account `sre-landing-zone`.
 
-![Migration: Before vs After](architecture-six-rs-before-after.png)
+The result of the move is shown in [01-architecture-after.md](01-architecture-after.md). The starting point is described in [00-architecture-before.md](00-architecture-before.md).
 
 ## Component-by-component classification
 

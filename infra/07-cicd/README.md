@@ -8,9 +8,9 @@ Adds the AWS IAM trust setup that lets `.github/workflows/*.yml` run Terraform p
 |---|---|
 | `aws_iam_openid_connect_provider.github` | AWS-side trust for `token.actions.githubusercontent.com` |
 | `aws_iam_role.terraform_runner` | Role workflows assume; `AdministratorAccess` in mgmt + can chain into member accounts |
-| Trust policy condition | `sub = repo:JadenRazo/sre-landing-zone:*` — forks can't assume this |
+| Trust policy condition | Accepts repositories of this owner named `sre-*`, `aws-*`, `azure-*` or `multicloud-*` (`allowed_repo_patterns` in `variables.tf`), not only this one. Forks can't assume the role |
 | Inline `AssumeOrgAccountAccessRoles` policy | Allows chaining into `OrganizationAccountAccessRole` in any Org member |
-| Resource-org-ID guard | Even a leaked role can't reach accounts outside our Org (`o-9itq8iim1q`) |
+| Resource-org-ID guard | Even a leaked role can't reach accounts outside our Org |
 
 ## Apply
 
